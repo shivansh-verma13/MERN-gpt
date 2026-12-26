@@ -1,5 +1,7 @@
 # Deployment and recovery
 
+The commands and files named below are in the [API repository](https://github.com/shivansh-verma13/MERN-gpt-Backend/tree/master) unless stated otherwise.
+
 Current status (October 5, 2026): the hosted release is verified. See the verified hosted release checkpoint under Dated history for what was checked. Earlier checkpoints describe the resolved connection failure.
 
 ## How the live site is set up
