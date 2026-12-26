@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5174",
@@ -29,7 +29,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "eslint": "^9.39.0",
     "eslint-plugin-react-hooks": "^5.2.0",
-    "jsdom": "^26.1.0",
+    "jsdom": "^29.1.1",
     "prettier": "^3.9.9",
     "typescript": "^5.9.0",
     "typescript-eslint": "^8.46.0",
