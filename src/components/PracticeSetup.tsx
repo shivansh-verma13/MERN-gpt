@@ -137,7 +137,8 @@ export default function PracticeSetup({
           ))}
         </div>
         <p>
-          Video stays on your device. Audio is sent to Gemini only with consent.
+          Video stays on your device.{" "}
+          {mode === "live" && "Audio is sent to Gemini only with consent. "}
           Fullscreen cannot detect help from another device.
         </p>
       </fieldset>
@@ -269,8 +270,8 @@ export default function PracticeSetup({
                 <p>
                   Live AI practice isn&apos;t available in your region, because
                   Google&apos;s free plan doesn&apos;t cover it. You can still
-                  practise here with fixed questions and simple feedback.
-                  Nothing is sent to an AI.
+                  practise here with fixed questions and simple feedback. We
+                  don&apos;t send anything you write or record to an AI.
                 </p>
               ) : (
                 <p>

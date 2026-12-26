@@ -25,6 +25,7 @@ export default function MediaRoom({
   const [captions, setCaptions] = useState(false),
     [speaking, setSpeaking] = useState(false);
   const entered = useRef(false);
+  const demo = interview.mode === "demo";
   const simulation = interview.format === "simulation",
     video = simulation || interview.format === "video";
   const [ready, setReady] = useState(false),
@@ -448,8 +449,10 @@ export default function MediaRoom({
         </label>
       ) : (
         <p className="muted">
-          Live captions are unavailable in this browser. Record an answer and
-          transcribe it with Gemini, or type on the left.
+          Live captions are unavailable in this browser.{" "}
+          {demo
+            ? "Type your answer on the left."
+            : "Record an answer and transcribe it with Gemini, or type on the left."}
         </p>
       )}
       {captions && <p role="status">{live.status}</p>}
@@ -518,34 +521,35 @@ export default function MediaRoom({
       </div>
       {recording && (
         <p role="status">
-          Recording microphone · stops after 2 minutes. Stop before
-          transcribing.
+          Recording microphone · stops after 2 minutes.
+          {!demo && " Stop before transcribing."}
         </p>
       )}
       {clip && !recording && (
         <>
-          <label className="consent">
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-              disabled={working || submitting}
-            />
-            Send this audio clip to Gemini to create an editable transcript.
-          </label>
-          <button
-            className="secondary"
-            disabled={
-              !consent || working || paused || interview.mode === "demo"
-            }
-            onClick={() => void transcribe()}
-          >
-            {working ? "Transcribing…" : "Transcribe answer"}
-          </button>
-          {interview.mode === "demo" && (
+          {demo ? (
             <p>
               Demo mode does not send audio to AI. Type your answer to continue.
             </p>
+          ) : (
+            <>
+              <label className="consent">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(e) => setConsent(e.target.checked)}
+                  disabled={working || submitting}
+                />
+                Send this audio clip to Gemini to create an editable transcript.
+              </label>
+              <button
+                className="secondary"
+                disabled={!consent || working || paused}
+                onClick={() => void transcribe()}
+              >
+                {working ? "Transcribing…" : "Transcribe answer"}
+              </button>
+            </>
           )}
           <button
             className="secondary"
@@ -565,9 +569,10 @@ export default function MediaRoom({
         <summary>Privacy and recording details</summary>{" "}
         <p>
           Camera preview stays on this device. Optional recordings are saved
-          locally for download and never uploaded. Audio clips are sent to
-          Gemini only when you choose transcription. Edited transcripts are
-          saved with your answers.
+          locally for download and never uploaded.{" "}
+          {!demo &&
+            "Audio clips are sent to Gemini only when you choose transcription. "}
+          Edited transcripts are saved with your answers.
         </p>
       </details>
       {simulation && (

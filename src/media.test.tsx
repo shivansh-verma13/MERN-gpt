@@ -17,6 +17,7 @@ vi.mock("./api", () => ({
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 const interview = {
   id: "test",
@@ -25,6 +26,46 @@ const interview = {
   currentQuestion: "Explain your design.",
   version: 0,
 } as Interview;
+function stubRecording() {
+  const track = {
+    kind: "audio",
+    readyState: "live",
+    stop: vi.fn(),
+    onended: null,
+  };
+  const s = {
+    getTracks: () => [track],
+    getAudioTracks: () => [track],
+    getVideoTracks: () => [],
+  };
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: { getUserMedia: vi.fn().mockResolvedValue(s) },
+  });
+  class Recorder {
+    static isTypeSupported() {
+      return true;
+    }
+    state = "inactive";
+    ondataavailable: ((e: { data: Blob }) => void) | null = null;
+    onstop: (() => void) | null = null;
+    start() {
+      this.state = "recording";
+    }
+    stop() {
+      this.state = "inactive";
+      this.ondataavailable?.({ data: new Blob(["synthetic recording"]) });
+      this.onstop?.();
+    }
+  }
+  vi.stubGlobal("MediaRecorder", Recorder);
+  vi.stubGlobal(
+    "MediaStream",
+    class {
+      constructor(public tracks: unknown[]) {}
+    },
+  );
+}
 it("requires fullscreen and devices, pauses on escape, resumes with a user action and cleans up devices", async () => {
   let full: Element | null = null;
   Object.defineProperty(document, "fullscreenElement", {
@@ -115,44 +156,7 @@ it("permission rejection stays locked and gives a recoverable error", async () =
 });
 it("records audio and local video, requires audio consent, transcribes to an editable answer and releases URLs", async () => {
   const { api } = await import("./api");
-  const track = {
-    kind: "audio",
-    readyState: "live",
-    stop: vi.fn(),
-    onended: null,
-  };
-  const s = {
-    getTracks: () => [track],
-    getAudioTracks: () => [track],
-    getVideoTracks: () => [],
-  };
-  Object.defineProperty(navigator, "mediaDevices", {
-    configurable: true,
-    value: { getUserMedia: vi.fn().mockResolvedValue(s) },
-  });
-  class Recorder {
-    static isTypeSupported() {
-      return true;
-    }
-    state = "inactive";
-    ondataavailable: ((e: { data: Blob }) => void) | null = null;
-    onstop: (() => void) | null = null;
-    start() {
-      this.state = "recording";
-    }
-    stop() {
-      this.state = "inactive";
-      this.ondataavailable?.({ data: new Blob(["synthetic recording"]) });
-      this.onstop?.();
-    }
-  }
-  vi.stubGlobal("MediaRecorder", Recorder);
-  vi.stubGlobal(
-    "MediaStream",
-    class {
-      constructor(public tracks: unknown[]) {}
-    },
-  );
+  stubRecording();
   const create = vi.fn(() => "blob:local-test"),
     revoke = vi.fn();
   Object.defineProperty(URL, "createObjectURL", {
@@ -196,5 +200,66 @@ it("records audio and local video, requires audio consent, transcribes to an edi
   );
   view.unmount();
   expect(revoke).toHaveBeenCalledWith("blob:local-test");
-  vi.unstubAllGlobals();
+});
+async function openAudio(mode: "demo" | "live") {
+  stubRecording();
+  const view = render(
+    <MediaRoom
+      interview={{ ...interview, format: "audio", mode }}
+      onState={vi.fn()}
+      onTranscript={vi.fn()}
+    />,
+  );
+  await screen.findByText("Your practice studio");
+  return view.container;
+}
+function recordClip() {
+  fireEvent.click(screen.getByRole("button", { name: "Record answer" }));
+  fireEvent.click(screen.getByRole("button", { name: "Stop recording" }));
+}
+it("a demo audio session never offers Gemini transcription", async () => {
+  const room = await openAudio("demo");
+  expect(room).toHaveTextContent(
+    "Live captions are unavailable in this browser. Type your answer on the left.",
+  );
+  expect(room).not.toHaveTextContent("Gemini");
+  fireEvent.click(screen.getByRole("button", { name: "Record answer" }));
+  expect(room).not.toHaveTextContent("transcribing");
+  fireEvent.click(screen.getByRole("button", { name: "Stop recording" }));
+  expect(room).toHaveTextContent("Type your answer to continue.");
+  expect(room).not.toHaveTextContent("Gemini");
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Transcribe answer" }),
+  ).toBeNull();
+  expect(screen.getByRole("button", { name: "Discard clip" })).toBeEnabled();
+});
+it("a demo session still offers live captions with their disclosure", async () => {
+  vi.stubGlobal(
+    "SpeechRecognition",
+    class {
+      start() {}
+      abort() {}
+    },
+  );
+  await openAudio("demo");
+  const captions = screen.getByLabelText(
+    /browser speech service may send audio/,
+  );
+  fireEvent.click(captions);
+  expect(captions).toBeChecked();
+});
+it("a live audio session keeps the Gemini transcription controls", async () => {
+  const room = await openAudio("live");
+  expect(room).toHaveTextContent(
+    "Record an answer and transcribe it with Gemini, or type on the left.",
+  );
+  expect(room).toHaveTextContent(
+    "Audio clips are sent to Gemini only when you choose transcription.",
+  );
+  recordClip();
+  expect(screen.getByLabelText(/Send this audio clip to Gemini/)).toBeEnabled();
+  expect(
+    screen.getByRole("button", { name: "Transcribe answer" }),
+  ).toBeInTheDocument();
 });

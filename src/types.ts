@@ -3,7 +3,7 @@ export type Config = {
   demoEnabled: boolean;
   mode: "demo" | "live";
   // Missing from older API deployments, which means false.
-  regionBlocked: boolean;
+  regionBlocked?: boolean;
   dailyLimit: number;
   provider: string;
 };

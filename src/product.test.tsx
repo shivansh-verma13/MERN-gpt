@@ -128,7 +128,7 @@ describe("practice context", () => {
 });
 describe("region notice", () => {
   const notice =
-    "Live AI practice isn't available in your region, because Google's free plan doesn't cover it. You can still practise here with fixed questions and simple feedback. Nothing is sent to an AI.";
+    "Live AI practice isn't available in your region, because Google's free plan doesn't cover it. You can still practise here with fixed questions and simple feedback. We don't send anything you write or record to an AI.";
   async function openSetup(config: object) {
     vi.stubGlobal("matchMedia", () => ({
       matches: false,
@@ -165,6 +165,17 @@ describe("region notice", () => {
       expect(screen.queryByText(notice)).toBeNull();
     },
   );
+});
+describe("setup audio disclosure", () => {
+  const sentence = /Audio is sent to Gemini only with consent/;
+  it.each([
+    ["live", 1],
+    ["demo", 0],
+  ] as const)("in %s mode mentions Gemini audio %i times", (mode, count) => {
+    render(<PracticeSetup mode={mode} provider="Gemini" onStarted={vi.fn()} />);
+    expect(screen.queryAllByText(sentence)).toHaveLength(count);
+    expect(screen.getByText(/Video stays on your device/)).toBeInTheDocument();
+  });
 });
 describe("practice answers", () => {
   it("preserves failed answers and sends current version for concurrency checks", async () => {
