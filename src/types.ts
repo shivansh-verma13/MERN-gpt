@@ -2,6 +2,8 @@ export type User = { id: string; name: string; email: string; demo: boolean };
 export type Config = {
   demoEnabled: boolean;
   mode: "demo" | "live";
+  // Missing from older API deployments, which means false.
+  regionBlocked: boolean;
   dailyLimit: number;
   provider: string;
 };

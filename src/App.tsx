@@ -394,6 +394,7 @@ export default function App() {
             <PracticeSetup
               mode={mode}
               provider={config.provider}
+              regionBlocked={config.regionBlocked}
               onStarted={change}
             />
           ) : view === "history" ? (

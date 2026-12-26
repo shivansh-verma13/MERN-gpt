@@ -8,12 +8,18 @@ import {
   waitFor,
 } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
+import App from "./App";
 import PracticeSetup, { sampleProfile } from "./components/PracticeSetup";
 import PracticeSession, { Feedback } from "./components/PracticeSession";
 import PracticeReview from "./components/PracticeReview";
-import { post } from "./api";
+import { api, post } from "./api";
 import type { Interview, Turn } from "./types";
-vi.mock("./api", () => ({ post: vi.fn() }));
+vi.mock("./api", () => ({
+  api: vi.fn(),
+  post: vi.fn(),
+  setCsrf: vi.fn(),
+  ApiError: class extends Error {},
+}));
 const mockPost = vi.mocked(post);
 const interview: Interview = {
   id: "practice",
@@ -119,6 +125,46 @@ describe("practice context", () => {
     await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(2));
     expect(mockPost.mock.calls[0][1]).toEqual(mockPost.mock.calls[1][1]);
   });
+});
+describe("region notice", () => {
+  const notice =
+    "Live AI practice isn't available in your region, because Google's free plan doesn't cover it. You can still practise here with fixed questions and simple feedback. Nothing is sent to an AI.";
+  async function openSetup(config: object) {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    vi.mocked(api).mockImplementation(async (path) => {
+      if (path === "/config")
+        return {
+          demoEnabled: false,
+          mode: "demo",
+          dailyLimit: 10,
+          provider: "Gemini",
+          ...config,
+        };
+      if (path === "/auth/me")
+        return { user: { id: "u", name: "Test", demo: false }, csrf: "c" };
+      return { items: [], hasMore: false };
+    });
+    render(<App />);
+    await screen.findByRole("button", { name: "Start practice" });
+  }
+  afterEach(() => vi.unstubAllGlobals());
+  it("explains why a blocked visitor gets practice without AI", async () => {
+    await openSetup({ regionBlocked: true });
+    expect(screen.getByText(notice)).toBeInTheDocument();
+    expect(screen.queryByText("Local demo · no AI calls")).toBeNull();
+  });
+  it.each([{ regionBlocked: false }, {}])(
+    "keeps the local demo note for %o",
+    async (config) => {
+      await openSetup(config);
+      expect(screen.getByText("Local demo · no AI calls")).toBeInTheDocument();
+      expect(screen.queryByText(notice)).toBeNull();
+    },
+  );
 });
 describe("practice answers", () => {
   it("preserves failed answers and sends current version for concurrency checks", async () => {

@@ -20,10 +20,12 @@ export const sampleProfile: Profile = {
 export default function PracticeSetup({
   mode,
   provider,
+  regionBlocked,
   onStarted,
 }: {
   mode: "demo" | "live";
   provider: string;
+  regionBlocked?: boolean;
   onStarted: (v: Interview) => void;
 }) {
   const [profile, setProfile] = useState<Profile>({
@@ -263,11 +265,20 @@ export default function PracticeSetup({
           ) : (
             <div className="mode-note">
               <FlaskConical size={17} />
-              <p>
-                <strong>Local demo · no AI calls</strong>Questions use role
-                templates. Feedback uses a simple text rubric, not an AI
-                assessment.
-              </p>
+              {regionBlocked ? (
+                <p>
+                  Live AI practice isn&apos;t available in your region, because
+                  Google&apos;s free plan doesn&apos;t cover it. You can still
+                  practise here with fixed questions and simple feedback.
+                  Nothing is sent to an AI.
+                </p>
+              ) : (
+                <p>
+                  <strong>Local demo · no AI calls</strong>Questions use role
+                  templates. Feedback uses a simple text rubric, not an AI
+                  assessment.
+                </p>
+              )}
             </div>
           )}
           <div className="form-submit">
