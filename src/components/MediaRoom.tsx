@@ -50,7 +50,7 @@ export default function MediaRoom({
   const preview = useRef<HTMLVideoElement>(null),
     stream = useRef<MediaStream | null>(null),
     recorder = useRef<MediaRecorder | null>(null),
-    timer = useRef<ReturnType<typeof setTimeout>>(),
+    timer = useRef<ReturnType<typeof setTimeout>>(undefined),
     abort = useRef<AbortController | null>(null),
     alive = useRef(true),
     events = useRef<unknown[]>([]);
