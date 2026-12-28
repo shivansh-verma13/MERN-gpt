@@ -56,7 +56,7 @@ A visitor is one IP address (one /64 network for IPv6). Request and sign-in coun
 
 ## Architecture
 
-- **Web:** React 18, TypeScript, Vite, plain CSS and Lucide icons.
+- **Web:** React 19, TypeScript, Vite, plain CSS and Lucide icons.
 - **API:** Express 5, TypeScript, MongoDB driver 8 and Zod. A local JSON file replaces MongoDB only in the synthetic demo.
 - **AI:** `@google/genai` for Gemini. An OpenAI adapter is optional; it writes questions and feedback but has no audio transcription.
 - **Hosting:** Netlify serves the web app and forwards `/api` to the API on Render, which stores data in MongoDB Atlas. Browser cookies stay on one origin.
