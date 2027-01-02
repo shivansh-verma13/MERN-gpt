@@ -2,10 +2,18 @@ let csrf = "";
 export function setCsrf(value: string) {
   csrf = value;
 }
+// What an error reply can say besides its message. Only `/code-rounds` sends it.
+export type ErrorDetails = {
+  code?: string;
+  fields?: { path: string; message: string }[];
+  limit?: "account" | "site" | "writer";
+  resetsAt?: string;
+};
 export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public details: ErrorDetails = {},
   ) {
     super(message);
   }
@@ -24,8 +32,10 @@ export async function api<T>(
     },
   });
   const body = await result.json();
-  if (!result.ok)
-    throw new ApiError(result.status, body.error ?? "Request failed.");
+  if (!result.ok) {
+    const { error, ...details } = body;
+    throw new ApiError(result.status, error ?? "Request failed.", details);
+  }
   return body as T;
 }
 export const post = <T>(path: string, body: unknown, signal?: AbortSignal) =>

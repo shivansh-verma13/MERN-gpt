@@ -18,6 +18,7 @@ Settings kept in the dashboards, never in Git:
 
 - **Render:** `PROXY_SECRET`, `GEMINI_API_KEY`, `MONGODB_URL`. The other values are listed in `render.yaml`. The production branch must be `master`.
 - **Netlify:** `API_ORIGIN` (the Render HTTPS address) and `PROXY_SECRET`. The production branch must be `master`.
+- **Web build (optional):** `VITE_API_WAKE_URL`, the Render HTTPS address. The first page calls its `/health` on opening to wake a sleeping server. It is built into the page, so it is public and needs a new build to change.
 
 `PROXY_SECRET` must hold the same value on Netlify and Render. If it is missing or differs, the API can't tell where anyone is, so everyone gets no-AI practice and visitors share the proxy's request limits.
 

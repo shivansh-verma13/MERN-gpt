@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ArrowUpRight,
@@ -13,13 +13,22 @@ import type { Config, User } from "../types";
 export default function Auth({
   config,
   onLogin,
+  onBack,
 }: {
   config: Config;
   onLogin: (value: { user: User; csrf: string }) => void;
+  onBack?: () => void;
 }) {
   const [signup, setSignup] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Reached from the first page: start at the form, which on a phone is far
+  // below the top.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const arrived = !!onBack;
+  useEffect(() => {
+    if (arrived) heading.current?.focus();
+  }, [arrived]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
@@ -93,8 +102,13 @@ export default function Auth({
       </section>
       <section className="welcome-form">
         <div>
+          {onBack && (
+            <button className="text-button" type="button" onClick={onBack}>
+              Back to the first page
+            </button>
+          )}
           <p className="eyebrow">PREPARE FOR THE CONVERSATION</p>
-          <h2>
+          <h2 ref={heading} tabIndex={-1}>
             {config.demoEnabled
               ? "Take a look inside."
               : signup

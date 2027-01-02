@@ -7,7 +7,7 @@ import {
   ShieldCheck,
   Upload,
 } from "lucide-react";
-import type { Profile, Interview, SessionFormat } from "../types";
+import type { Profile, Interview, SessionFormat, StartInput } from "../types";
 import { post } from "../api";
 export const sampleProfile: Profile = {
   role: "Full-Stack Software Engineer",
@@ -22,18 +22,24 @@ export default function PracticeSetup({
   provider,
   regionBlocked,
   onStarted,
+  initial,
 }: {
   mode: "demo" | "live";
   provider: string;
   regionBlocked?: boolean;
   onStarted: (v: Interview) => void;
+  // What the person typed on the first page.
+  initial?: StartInput;
 }) {
   const [profile, setProfile] = useState<Profile>({
     ...sampleProfile,
-    resume: "",
-    job: "",
+    role: initial?.role || sampleProfile.role,
+    resume: initial?.resume ?? "",
+    job: initial?.job ?? "",
   });
-  const [format, setFormat] = useState<SessionFormat>("text");
+  const [format, setFormat] = useState<SessionFormat>(
+    initial?.format ?? "text",
+  );
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
