@@ -59,11 +59,15 @@ export default function PracticeSession({
   provider,
   onChanged,
   onReview,
+  active = true,
 }: {
   interview: Interview;
   provider: string;
   onChanged: (v: Interview) => void;
   onReview: () => void;
+  // False while the page is hidden behind the first page. The camera,
+  // microphone and any request stop, as on leaving; the typed answer stays.
+  active?: boolean;
 }) {
   const [room, setRoom] = useState<RoomState>({
     locked: interview.format === "simulation",
@@ -80,6 +84,9 @@ export default function PracticeSession({
   const controller = useRef<AbortController | null>(null);
   const attempt = useRef({ payload: "", id: crypto.randomUUID() });
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (!active) controller.current?.abort();
+  }, [active]);
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (
@@ -318,7 +325,8 @@ export default function PracticeSession({
             </div>
           )}
         </div>
-        {interview.format &&
+        {active &&
+          interview.format &&
           interview.format !== "text" &&
           interview.status !== "completed" && (
             <aside className="studio-camera">

@@ -1,4 +1,5 @@
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
+import { useMedia } from "./useMedia";
 
 export type Scene = "reading" | "asking" | "marking";
 const ALT =
@@ -18,15 +19,25 @@ const BOXES = {
   ],
 };
 
-function useMedia(query: string) {
-  return useSyncExternalStore(
-    (changed) => {
-      const media = window.matchMedia?.(query);
-      media?.addEventListener("change", changed);
-      return () => media?.removeEventListener("change", changed);
-    },
-    () => window.matchMedia?.(query).matches ?? false,
-  );
+// The choice to pause is kept on the device. Where storage is blocked it lasts
+// for the visit.
+const PAUSE = "robot-paused";
+let unsaved: boolean | null = null;
+function wasPaused() {
+  if (unsaved !== null) return unsaved;
+  try {
+    return localStorage.getItem(PAUSE) === "yes";
+  } catch {
+    return false;
+  }
+}
+function keepPaused(paused: boolean) {
+  try {
+    localStorage.setItem(PAUSE, paused ? "yes" : "no");
+    unsaved = null;
+  } catch {
+    unsaved = paused;
+  }
 }
 
 export default function Robot({
@@ -43,32 +54,48 @@ export default function Robot({
   const name = shape + number;
   const [shown, setShown] = useState("");
   const [playing, setPlaying] = useState("");
-  const moves = !still && shown === name && (scene !== "asking" || talking);
+  const [paused, setPaused] = useState(wasPaused);
+  const moves =
+    !still && !paused && shown === name && (scene !== "asking" || talking);
   const [left, top, width, height] = BOXES[shape][number];
   return (
     <section
       className={"lab-robot lab-robot-" + shape}
       aria-label="The interviewer"
     >
-      <img
-        key={name}
-        src={`/robot/${name}.jpg`}
-        alt={ALT}
-        onLoad={() => setShown(name)}
-      />
-      {moves && (
+      <div className="lab-scene">
         <img
-          className={"lab-loop" + (playing === name ? " lab-loop-on" : "")}
-          src={`/robot/${name}-move.webp`}
-          alt=""
-          onLoad={() => setPlaying(name)}
-          style={{
-            left: left + "%",
-            top: top + "%",
-            width: width + "%",
-            height: height + "%",
-          }}
+          key={name}
+          src={`/robot/${name}.jpg`}
+          alt={ALT}
+          onLoad={() => setShown(name)}
         />
+        {moves && (
+          <img
+            className={"lab-loop" + (playing === name ? " lab-loop-on" : "")}
+            src={`/robot/${name}-move.webp`}
+            alt=""
+            onLoad={() => setPlaying(name)}
+            style={{
+              left: left + "%",
+              top: top + "%",
+              width: width + "%",
+              height: height + "%",
+            }}
+          />
+        )}
+      </div>
+      {!still && (
+        <button
+          type="button"
+          className="lab-raised lab-pause"
+          onClick={() => {
+            keepPaused(!paused);
+            setPaused(!paused);
+          }}
+        >
+          {paused ? "Play the robot" : "Pause the robot"}
+        </button>
       )}
     </section>
   );

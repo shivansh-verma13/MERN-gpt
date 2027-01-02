@@ -16,7 +16,7 @@
 .lab [hidden] {
   display: none;
 }
-.lab :is(a, button, input, textarea):focus-visible {
+.lab :is(a, button, input, textarea, h1):focus-visible {
   outline: 3px solid var(--lab-focus);
   outline-offset: 3px;
 }
@@ -140,6 +140,13 @@
   font-size: 16px;
   line-height: 1.4;
   font-weight: 600;
+}
+.lab-error {
+  color: #7a1208;
+}
+.lab .lab-field[aria-invalid="true"] {
+  border-color: #9b1c12;
+  border-width: 3px;
 }
 .lab-error::before {
   content: "! ";
@@ -308,8 +315,23 @@
   top: 0;
   left: 0;
   width: 100%;
+}
+.lab-scene {
+  position: relative;
   aspect-ratio: 1600 / 1000;
   mask-image: linear-gradient(#000 90%, transparent);
+}
+.lab .lab-pause {
+  position: absolute;
+  /* 72% of the way down the picture, but never below a short window. */
+  top: min(45vw, max(640px, 100vh) - 68px);
+  right: clamp(32px, 4.4vw, 96px);
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
 }
 .lab-robot img {
   position: absolute;
@@ -348,14 +370,21 @@
   }
   .lab-robot {
     position: relative;
+  }
+  .lab-scene {
     mask-image: linear-gradient(transparent, #000 9%, #000 88%, transparent);
   }
-  .lab-robot-p {
+  .lab-robot-p .lab-scene {
     aspect-ratio: 900 / 960;
+  }
+  .lab .lab-pause {
+    top: auto;
+    right: 16px;
+    bottom: 16px;
   }
   /* The wide picture has him to the right: enlarge it and bring him to the
      middle. What hangs over the sides is cut off. */
-  .lab-robot-d {
+  .lab-robot-d .lab-scene {
     width: 155%;
     margin-left: -54.6%;
   }

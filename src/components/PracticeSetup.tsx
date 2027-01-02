@@ -23,6 +23,7 @@ export default function PracticeSetup({
   regionBlocked,
   onStarted,
   initial,
+  active = true,
 }: {
   mode: "demo" | "live";
   provider: string;
@@ -30,6 +31,8 @@ export default function PracticeSetup({
   onStarted: (v: Interview) => void;
   // What the person typed on the first page.
   initial?: StartInput;
+  // False while the page is hidden behind the first page.
+  active?: boolean;
 }) {
   const [profile, setProfile] = useState<Profile>({
     ...sampleProfile,
@@ -46,6 +49,9 @@ export default function PracticeSetup({
   const controller = useRef<AbortController | null>(null);
   const attempt = useRef({ payload: "", id: crypto.randomUUID() });
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (!active) controller.current?.abort();
+  }, [active]);
   const change = (key: keyof Profile, value: string) =>
     setProfile((p) => ({ ...p, [key]: value }));
   async function start(e: FormEvent) {

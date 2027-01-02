@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { SessionFormat, StartInput } from "../types";
 import Robot from "./Robot";
+import { checkStart, NEED_RESUME } from "./check";
+import type { Problem } from "./check";
 
 export const emptyStart: StartInput = {
   role: "",
@@ -10,9 +12,6 @@ export const emptyStart: StartInput = {
   repo: "",
   format: "text",
 };
-const NEED_RESUME =
-  "Your code is used to check what your résumé says, so add your résumé too.";
-const REPO = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(\/tree\/[^?#]+)?\/?$/i;
 const WAYS: [SessionFormat, string, string, string][] = [
   ["text", "Typing", "typing", "Write your answers."],
   ["audio", "Speaking", "speaking", "Say your answers aloud."],
@@ -44,7 +43,7 @@ const Icon = ({ children }: { children: ReactNode }) => (
 const BOXES: { key: Box; id: string; name: string; icon: ReactNode }[] = [
   {
     key: "resume",
-    id: "cv",
+    id: "start-cv",
     name: "Résumé",
     icon: (
       <Icon>
@@ -56,7 +55,7 @@ const BOXES: { key: Box; id: string; name: string; icon: ReactNode }[] = [
   },
   {
     key: "repo",
-    id: "repo",
+    id: "start-repo",
     name: "Code",
     icon: (
       <Icon>
@@ -66,7 +65,7 @@ const BOXES: { key: Box; id: string; name: string; icon: ReactNode }[] = [
   },
   {
     key: "job",
-    id: "job",
+    id: "start-job",
     name: "Job post",
     icon: (
       <Icon>
@@ -85,6 +84,8 @@ export default function FirstPage({
   signedIn = false,
   onAccount,
   status,
+  problem: found,
+  focusHeading = false,
 }: {
   onStart: (input: StartInput) => void;
   onSample: () => void;
@@ -95,6 +96,10 @@ export default function FirstPage({
   onAccount?: () => void;
   // What the app has to say about the last press.
   status?: { text: string; failed?: boolean };
+  // What stopped a start that had to wait for the server.
+  problem?: Problem | null;
+  // The person came here from another page of the app.
+  focusHeading?: boolean;
 }) {
   const [input, setInput] = useState(initial);
   const [open, setOpen] = useState<Box | "">("");
@@ -104,6 +109,11 @@ export default function FirstPage({
   useEffect(() => {
     if (focus) document.getElementById(focus.id)?.focus();
   }, [focus]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const arrived = useRef(focusHeading);
+  useEffect(() => {
+    if (arrived.current) heading.current?.focus();
+  }, []);
 
   function change(key: keyof StartInput, value: string) {
     const next = { ...input, [key]: value };
@@ -111,35 +121,20 @@ export default function FirstPage({
     setError(null);
     onChange?.(next);
   }
-  function fail(box: Box | "", id: string, text: string) {
+  function fail({ box, id, text }: Problem) {
     if (box) setOpen(box);
     setError({ id, text });
     setFocus({ id });
   }
+  useEffect(() => {
+    if (found) fail(found);
+  }, [found]);
   function start(event: FormEvent) {
     event.preventDefault();
-    const clean = {
-      ...input,
-      role: input.role.trim(),
-      job: input.job.trim(),
-      resume: input.resume.trim(),
-      repo: input.repo.trim(),
-    };
-    if (clean.role.length < 3)
-      return fail(
-        "",
-        "role",
-        "Say what you're preparing for, in at least 3 letters.",
-      );
-    if (clean.repo && !clean.resume) return fail("repo", "repo", NEED_RESUME);
-    if (clean.repo && !REPO.test(clean.repo))
-      return fail(
-        "repo",
-        "repo",
-        "Use a public repo address, like https://github.com/you/project.",
-      );
+    const checked = checkStart(input);
+    if (checked.problem) return fail(checked.problem);
     setError(null);
-    onStart(clean);
+    onStart(checked.input);
   }
   const wrong = (id: string) =>
     error?.id === id
@@ -147,7 +142,7 @@ export default function FirstPage({
       : {};
   const problem = (id: string) =>
     error?.id === id && (
-      <p className="lab-error" id={id + "-error"} role="alert">
+      <p key="error" className="lab-error" id={id + "-error"} role="alert">
         {error.text}
       </p>
     );
@@ -169,24 +164,26 @@ export default function FirstPage({
         </a>
       </header>
       <main className="lab-main">
-        <h1>Practise the interview before the real one.</h1>
+        <h1 ref={heading} tabIndex={-1}>
+          Practise the interview before the real one.
+        </h1>
         <form className="lab-form" onSubmit={start} noValidate>
-          <label className="lab-question" htmlFor="role">
+          <label className="lab-question" htmlFor="start-role">
             What are you preparing for?
           </label>
           <div className="lab-row">
             <input
-              id="role"
+              id="start-role"
               className="lab-field"
               placeholder="Backend developer"
               maxLength={100}
               value={input.role}
               onChange={(e) => change("role", e.target.value)}
-              {...wrong("role")}
+              {...wrong("start-role")}
             />
             <button className="lab-start">Start</button>
           </div>
-          {problem("role")}
+          {problem("start-role")}
           <p className="lab-status" role="status">
             {!status?.failed && status?.text}
           </p>
@@ -222,10 +219,10 @@ export default function FirstPage({
               </button>
             ))}
           </div>
-          <div id="cv-box" className="lab-box" hidden={open !== "resume"}>
-            <label htmlFor="cv">Your résumé</label>
+          <div id="start-cv-box" className="lab-box" hidden={open !== "resume"}>
+            <label htmlFor="start-cv">Your résumé</label>
             <textarea
-              id="cv"
+              id="start-cv"
               className="lab-field"
               rows={3}
               maxLength={10000}
@@ -235,43 +232,45 @@ export default function FirstPage({
             />
             <p>Leave out names you don&apos;t want to share.</p>
           </div>
-          <div id="repo-box" className="lab-box" hidden={open !== "repo"}>
+          <div id="start-repo-box" className="lab-box" hidden={open !== "repo"}>
             {needsResume && (
               <div className="lab-need">
-                <p role={error?.text === NEED_RESUME ? "alert" : undefined}>
-                  {NEED_RESUME}
-                </p>
+                {error?.text === NEED_RESUME ? (
+                  problem("start-repo")
+                ) : (
+                  <p key="note">{NEED_RESUME}</p>
+                )}
                 <button
                   type="button"
                   className="lab-link"
                   onClick={() => {
                     setOpen("resume");
                     setError(null);
-                    setFocus({ id: "cv" });
+                    setFocus({ id: "start-cv" });
                   }}
                 >
                   Add your résumé
                 </button>
               </div>
             )}
-            <label htmlFor="repo">Public GitHub repo</label>
+            <label htmlFor="start-repo">Public GitHub repo</label>
             <input
-              id="repo"
+              id="start-repo"
               type="url"
               className="lab-field"
               maxLength={2000}
               placeholder="https://github.com/you/project"
               value={input.repo}
               onChange={(e) => change("repo", e.target.value)}
-              {...(error?.text === NEED_RESUME ? {} : wrong("repo"))}
+              {...wrong("start-repo")}
             />
-            {error?.text !== NEED_RESUME && problem("repo")}
+            {error?.text !== NEED_RESUME && problem("start-repo")}
             <p>I check what your résumé says against your code.</p>
           </div>
-          <div id="job-box" className="lab-box" hidden={open !== "job"}>
-            <label htmlFor="job">Job description</label>
+          <div id="start-job-box" className="lab-box" hidden={open !== "job"}>
+            <label htmlFor="start-job">Job description</label>
             <textarea
-              id="job"
+              id="start-job"
               className="lab-field"
               rows={3}
               maxLength={8000}
